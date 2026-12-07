@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11131e">
+<title>닉스 · 행운의 병단 — 달빛 성채</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --ink: #f2e9d8;
+  --quiet: #b9b3c8;
+  --panel: #1c1e2b;
+  --line: #34334b;
+  --gold: #f5cc80;
+  --shield: #87c9fe;
+  --bow: #a7dfa3;
+  --magic: #deafff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% -10%, #292542, #11131e 56%);
+  min-height: 100svh;
+  color: var(--ink);
+}
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #fff4bd; outline-offset: 4px; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+.shell {
+  width: min(100%, 508px); height: 100vh; height: 100dvh; margin: auto; padding: 12px 14px max(10px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.mast { display: flex; align-items: center; gap: 12px; margin: 0 2px; flex: none; }
+.crest {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px;
+  border: 1px solid #806648; border-radius: 12px; background: #30263a; box-shadow: inset 0 0 0 3px #1d1c2b;
+}
+.crest canvas { width: 27px; height: 27px; }
+.mast h1 { font-size: 26px; margin: 0; line-height: 1.05; letter-spacing: -.065em; }
+.mast p { font-size: 11px; color: var(--gold); margin: 4px 0 0; letter-spacing: .115em; font-weight: 700; }
+.minor {
+  background: #202132; border: 1px solid var(--line); padding: 0 11px; min-height: 44px;
+  border-radius: 10px; color: var(--quiet); font-size: 12px; font-weight: 700; margin-left: auto;
+}
+.minor:hover { color: var(--ink); border-color: #6c6382; }
+.frame { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; overflow: hidden; box-shadow: 0 8px 25px #07081150; }
+.battle-head, .battle-foot, .slot-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.battle-head { padding: 11px 13px 10px; }
+.battle-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 11px; }
+.battle-round { font-size: 12px; font-weight: 800; white-space: nowrap; }
+.battle-round strong { color: var(--gold); padding-left: 4px; font-size: 17px; font-variant-numeric: tabular-nums; }
+.battle-clock { color: var(--quiet); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phase {
+  border: 1px solid #57516d; background: #2a293b; border-radius: 999px; padding: 4px 9px;
+  font-size: 11px; font-weight: 800; color: #e1d5fa; white-space: nowrap;
+}
+.phase[data-kind="fight"] { color: #ffd7a1; border-color: #795540; background: #47302a; }
+.phase[data-kind="result"] { color: #ffe0a8; border-color: #806648; }
+.battle-frame { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-height: 360px; }
+.battle-frame > :not(.viewport) { flex: none; }
+.viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #16192d; border-block: 1px solid #35334e; }
+#field { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 74%; }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+  gap: 6px; background: #101120cf; padding: 14px;
+}
+.overlay strong { color: var(--gold); font-size: clamp(24px, 7vw, 37px); letter-spacing: -.07em; text-shadow: 0 2px #151625; }
+.overlay span { font-size: 13px; color: #e7dbd3; }
+.battle-foot { padding: 9px 13px 10px; color: var(--quiet); gap: 14px; }
+.gate-hp { flex: 1; min-width: 0; }
+.gate-label { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.gate-label strong { color: var(--ink); white-space: nowrap; }
+.hp-track { height: 6px; border-radius: 8px; background: #343145; overflow: hidden; }
+.hp-track span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #5879bc, #91d2fa); transition: width .22s ease; }
+.gate-hp.enemy .hp-track span { background: linear-gradient(90deg, #bf6871, #ffae94); }
+.reinforce { margin: 0; padding: 8px 13px 9px; border-top: 1px solid var(--line); font-size: 11px; color: var(--quiet); }
+.reinforce strong { margin-left: 4px; color: #ffd7a1; font-variant-numeric: tabular-nums; }
+.station { flex: none; padding: 12px 13px; background: linear-gradient(155deg, #282638 0%, #1c1d2b 58%); }
+.command-panel { min-width: 0; display: flex; flex: none; flex-direction: column; gap: inherit; }
+.station h2 { margin: 0; font-size: 17px; letter-spacing: -.04em; }
+.slot-time { color: var(--quiet); background: #181929; border: 1px solid #48415a; border-radius: 6px; padding: 3px 6px; font-size: 11px; white-space: nowrap; font-weight: 700; }
+.slot-time strong { color: var(--gold); padding-left: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.reels {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px;
+  padding: 6px; border: 1px solid #81694f; border-radius: 11px;
+  background: linear-gradient(180deg, #1a1724, #393044 52%, #1e1b29); box-shadow: inset 0 2px 5px #090913b8;
+}
+.reel {
+  position: relative; overflow: hidden; display: grid; place-items: center; gap: 0;
+  padding: 6px 2px 5px; min-height: 68px; min-width: 0; border-radius: 7px;
+  border: 1px solid #49465d; background: linear-gradient(#252638, #353247 54%, #242437);
+  color: var(--tone, #c9c3d9);
+}
+.reel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 3px 4px #100d2077, inset 0 -2px 5px #100d2066; pointer-events: none; }
+.reel[data-matched="true"] { border-color: var(--tone); box-shadow: inset 0 0 18px color-mix(in srgb, var(--tone) 22%, transparent); }
+.reel[data-locked="true"] { background: linear-gradient(#202f42, #354d61 54%, #263343); }
+.reel[data-elite="true"] { border-color: #f5cc80; background: linear-gradient(#403344, #58403d 56%, #2b2637); box-shadow: inset 0 0 16px #ffe2a24a; }
+.reel canvas { width: 35px; height: 35px; image-rendering: pixelated; }
+.reel span { font-size: 11px; font-weight: 800; line-height: 1.35; }
+.reel.rolling canvas { opacity: .78; }
+.reel.rolling span { opacity: .72; }
+[data-unit="shield"] { --tone: var(--shield); }
+[data-unit="bow"] { --tone: var(--bow); }
+[data-unit="magic"] { --tone: var(--magic); }
+[data-unit="sword"] { --tone: #e8eee8; }
+.feedback {
+  margin: 8px 0; min-height: 49px; padding: 4px 8px; border-left: 2px solid #554965;
+  background: #1819287d; border-radius: 0 5px 5px 0; display: flex;
+  flex-direction: column; justify-content: center; gap: 3px;
+}
+.feedback strong { font-size: 15px; letter-spacing: -.03em; }
+.feedback span { font-size: 11px; color: var(--quiet); line-height: 1.45; }
+.feedback[data-result="pair"] { border-color: #91c3e8; }
+.feedback[data-result="elite"], .feedback[data-result="supply"] { border-color: #edc687; }
+.feedback[data-result="elite"] strong, .feedback[data-result="supply"] strong { color: #ffdaa1; }
+.actions { display: flex; gap: 8px; }
+.action {
+  flex: 1.45; min-width: 0; min-height: 52px; padding: 5px 8px; border: 1px solid #8e653d;
+  border-radius: 9px; color: #342120; background: linear-gradient(#ffdd9f, #edb56e);
+  box-shadow: inset 0 1px #fff0c2, 0 2px 0 #14121d; font-weight: 900; font-size: 15px;
+  letter-spacing: -.035em;
+}
+.action:active:not(:disabled) { transform: translateY(1px); }
+.action:hover:not(:disabled) { filter: brightness(1.09); }
+.action.alt { flex: 1; color: #e6d9f1; border-color: #6b587d; box-shadow: inset 0 1px #665477; background: #423650; font-size: 13px; }
+.action:disabled { background: #353245; border-color: #4e4760; color: #c6bed1; box-shadow: none; }
+.armory {
+  margin-top: 8px; padding: 6px 9px; border: 1px solid #6d583f; border-radius: 9px;
+  background: linear-gradient(105deg, #382d32, #2a2631 78%); display: grid; gap: 5px;
+}
+.armory[data-affordable="true"] { border-color: #ba915b; }
+.armory-row { display: flex; gap: 7px; align-items: center; justify-content: space-between; }
+.wallet { display: grid; gap: 2px; color: var(--quiet); font-size: 11px; }
+.wallet output { color: #ffdd9e; font-variant-numeric: tabular-nums; font-size: 19px; font-weight: 850; white-space: nowrap; }
+.upgrade {
+  min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 5px 9px; border: 1px solid #9b7548; border-radius: 7px;
+  background: #3b302b; color: #ffe0a3; font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.upgrade:hover:not(:disabled) { background: #55402f; }
+.upgrade:disabled { color: #c6b7aa; background: #34303a; border-color: #59505c; }
+.upgrade span { font-variant-numeric: tabular-nums; border-left: 1px solid #77604d; padding-left: 6px; }
+#upgradeStatus { margin: 0; color: var(--quiet); font-size: 11px; font-variant-numeric: tabular-nums; }
+.supply {
+  display: flex; align-items: center; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid #343249;
+  padding-top: 10px; gap: 6px 9px; font-size: 11px; color: var(--quiet);
+}
+.supply strong { font-size: 12px; color: var(--ink); }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 8px; height: 8px; border: 1px solid #777086; border-radius: 2px; transform: rotate(45deg); }
+.pips i.full { background: var(--gold); border-color: var(--gold); }
+#supplyHint { margin-left: auto; }
+.roster { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.troop {
+  display: grid; grid-template-columns: 23px 1fr auto; align-items: center; gap: 5px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 9px; padding: 6px 7px; background: #1c1e2c;
+}
+.troop canvas { width: 21px; height: 21px; image-rendering: pixelated; }
+.troop div { min-width: 0; }
+.troop strong { display: block; color: var(--tone); font-size: 11px; white-space: nowrap; }
+.troop small { display: block; color: var(--quiet); font-size: 9px; white-space: nowrap; margin-top: 2px; }
+.troop output { font-size: 13px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+details { flex: none; margin: 0 2px; color: var(--quiet); font-size: 11px; max-height: min(125px, 14dvh); overflow: auto; }
+summary { cursor: pointer; width: fit-content; padding: 4px 0; }
+details p { margin: 0; line-height: 1.65; }
+details p + p { margin-top: 6px; }
+@media (max-width: 345px) {
+  .shell { padding-inline: 9px; }
+  .station { padding-inline: 10px; }
+  .troop { grid-template-columns: 17px 1fr auto; padding-inline: 4px; gap: 3px; }
+  .troop canvas { width: 16px; height: 16px; }
+}
+@media (max-width: 420px), (min-width: 660px) and (max-width: 970px) and (orientation: landscape) {
+  .troop { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 5px; gap: 3px; }
+  .troop canvas, .troop small { display: none; }
+}
+@media (max-height: 690px) {
+  .shell { padding-top: 7px; gap: 6px; }
+  .mast h1 { font-size: 21px; }
+  .crest { width: 36px; height: 36px; flex-basis: 36px; }
+  .minor { min-height: 36px; }
+  .battle-head, .battle-foot { padding-block: 6px; }
+  #field { object-position: center bottom; }
+  .reinforce { padding-block: 5px; }
+  .station { padding-block: 8px; }
+  .reels { margin-top: 6px; padding: 4px; }
+  .reel { min-height: 48px; padding-block: 3px; }
+  .reel canvas { width: 27px; height: 27px; }
+  .feedback { margin-block: 6px; min-height: 39px; }
+  .feedback strong { font-size: 14px; }
+  .action { min-height: 46px; }
+  .armory { margin-top: 6px; padding-block: 4px; gap: 3px; }
+  .supply { margin-top: 6px; padding-top: 6px; }
+}
+@media (max-height: 510px) {
+  .mast h1 { font-size: 18px; }
+  .mast p, .crest, .reinforce, .troop small { display: none; }
+}
+@media (max-height: 420px) {
+  .roster, details { display: none; }
+}
+@media (max-width: 659px) and (max-height: 620px) {
+  .shell { gap: 5px; padding-top: 5px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .mast { min-height: 28px; }
+  .mast h1 { font-size: 19px; }
+  .mast p, .mast .crest, .reinforce { display: none; }
+  .minor { min-height: 28px; padding-inline: 8px; }
+  .battle-head { padding-block: 4px; }
+  .battle-foot { padding-block: 4px; }
+  .station { padding-block: 6px; }
+  .feedback { margin-block: 5px; padding-block: 3px; min-height: 36px; gap: 2px; }
+  .feedback span { line-height: 1.3; }
+  .supply { margin-top: 5px; padding-top: 4px; }
+  .troop { padding-block: 4px; }
+  summary { padding-block: 2px; }
+}
+@media (min-width: 660px) and (orientation: landscape) {
+  .shell {
+    width: min(100%, 1200px); display: grid; column-gap: 12px;
+    grid-template-columns: minmax(0, 1.55fr) minmax(292px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mast { grid-column: 1 / -1; }
+  .battle-frame { align-self: start; max-height: 100%; }
+  .viewport { aspect-ratio: 440 / 200; }
+  #field { object-fit: contain; object-position: center; }
+  .reinforce:not([hidden]) { display: block; }
+  .command-panel { gap: 8px; align-self: start; }
+}
+@media (min-width: 1000px) and (pointer: fine) {
+  button[data-key]::after {
+    content: attr(data-key); display: inline-block; margin-left: 7px; padding: 1px 4px;
+    border: 1px solid currentColor; border-radius: 4px; opacity: .65; font-size: 9px;
+    font-weight: 700; letter-spacing: 0; vertical-align: 1px;
+  }
+  button[data-key]:disabled::after { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="mast">
+    <div class="crest" aria-hidden="true"><canvas id="crest" width="32" height="32"></canvas></div>
+    <div><h1>닉스</h1><p>행운의 병단</p></div>
+    <button class="minor" type="button" id="sound" aria-pressed="false">소리 끔</button>
+  </header>
+
+  <section class="frame battle-frame" aria-label="성문 전투">
+    <div class="battle-head">
+      <div class="battle-summary">
+        <div class="battle-round">라운드 <strong id="round">1 / 10</strong></div>
+        <span class="battle-clock" id="clock" aria-label="전투 시간">00:00</span>
+      </div>
+      <span class="phase" id="phase">전투 준비</span>
+    </div>
+    <div class="viewport">
+      <canvas id="field" width="880" height="400" role="img" aria-label="푸른 아군 성문과 붉은 적 성문 사이의 애니메이션 전장"></canvas>
+      <div id="result" class="overlay" hidden>
+        <strong id="resultTitle"></strong><span id="resultText"></span>
+      </div>
+    </div>
+    <div class="battle-foot">
+      <div class="gate-hp">
+        <div class="gate-label"><strong>우리 성문</strong><span id="allyHp">400 / 400</span></div>
+        <div class="hp-track" id="allyTrack" role="progressbar" aria-label="우리 성문 체력" aria-valuemin="0" aria-valuemax="400" aria-valuenow="400"><span></span></div>
+      </div>
+      <div class="gate-hp enemy">
+        <div class="gate-label"><strong>적 성문</strong><span id="enemyHp">400 / 400</span></div>
+        <div class="hp-track" id="enemyTrack" role="progressbar" aria-label="적 성문 체력" aria-valuemin="0" aria-valuemax="400" aria-valuenow="400"><span></span></div>
+      </div>
+    </div>
+    <p class="reinforce" id="reinforce">적 출전 속도 <strong id="enemyRate">1명/초</strong></p>
+  </section>
+
+  <div class="command-panel">
+  <section class="frame station" aria-labelledby="station">
+    <div class="slot-head">
+      <h2 id="station">병사 소환</h2>
+      <span class="slot-time">한 번에 <strong>0.5초</strong></span>
+    </div>
+    <div class="reels" role="group" aria-label="슬롯 결과">
+      <div class="reel"><canvas width="32" height="32" aria-hidden="true"></canvas><span>대기</span></div>
+      <div class="reel"><canvas width="32" height="32" aria-hidden="true"></canvas><span>대기</span></div>
+      <div class="reel"><canvas width="32" height="32" aria-hidden="true"></canvas><span>대기</span></div>
+    </div>
+    <div class="feedback" role="status" aria-live="polite" aria-atomic="true">
+      <strong id="message">적 성문을 먼저 무너뜨리세요.</strong>
+      <span id="hint">시작하면 아무 조작이 없어도 적이 계속 출전합니다.</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="action" id="mainAction" data-key="Space" aria-keyshortcuts="Space">전투 시작</button>
+      <button type="button" class="action alt" id="reroll" data-key="R" aria-keyshortcuts="R" disabled hidden>다시 돌리기</button>
+    </div>
+    <section class="armory" aria-label="병사 업그레이드">
+      <div class="armory-row">
+        <label class="wallet" for="goldValue">보유금 <output id="goldValue" aria-live="off">0원</output></label>
+        <button type="button" class="upgrade" id="upgrade" data-key="U" aria-keyshortcuts="U" aria-describedby="upgradeStatus" disabled>병사 업그레이드 <span id="upgradeCost">100원</span></button>
+      </div>
+      <p id="upgradeStatus" role="status">강화 0단계 · 공격력·체력 ×1.0</p>
+    </section>
+    <div class="supply">
+      <strong>보급</strong><div class="pips" aria-hidden="true"><i></i><i></i><i></i></div><span id="supplyValue">0 / 3</span>
+      <span id="supplyHint">3개면 무작위 일반병 자동 출전</span>
+    </div>
+  </section>
+
+  <section class="roster" aria-label="현재 병력">
+    <div class="troop" data-unit="shield"><canvas width="32" height="32" aria-hidden="true"></canvas><div><strong>방패병</strong><small>앞에서 방어</small></div><output aria-label="방패병 수">0</output></div>
+    <div class="troop" data-unit="bow"><canvas width="32" height="32" aria-hidden="true"></canvas><div><strong>궁수</strong><small>멀리서 공격</small></div><output aria-label="궁수 수">0</output></div>
+    <div class="troop" data-unit="magic"><canvas width="32" height="32" aria-hidden="true"></canvas><div><strong>마법사</strong><small>범위 공격</small></div><output aria-label="마법사 수">0</output></div>
+    <div class="troop" data-unit="sword"><canvas width="32" height="32" aria-hidden="true"></canvas><div><strong>칼병</strong><small>근접 공격</small></div><output aria-label="칼병 수">0</output></div>
+  </section>
+  <details>
+    <summary>게임 방법</summary>
+    <p>상대는 초당 1명부터 시작해 10초마다 초당 1명씩 늘어 최대 초당 10명을 보냅니다. 여러 명이 나올 때는 1초 안에서 조금씩 시차를 두고 출전합니다. 이기면 양쪽 성문과 병력을 초기화해 다음 라운드를 시작합니다. 다음 라운드 적의 공격력과 체력은 직전 라운드의 1.5배입니다. 패배하면 게임이 끝나고, 10라운드까지 이기면 클리어입니다.</p>
+    <p>적은 총병·창병·도끼병·방패병·기마병 중 무작위로 나오며, 각 병사는 20% 확률로 강화병이 됩니다. 기마병은 다른 적의 절반 속도로 이동합니다.</p>
+    <p>슬롯에 같은 그림이 두 개면 일반병, 세 개면 강화병을 받을 수 있습니다. 같은 그림이 두 개일 때 다시 돌리면 그 두 칸을 고정하고 남은 한 칸만 돌립니다. 그 외의 결과에서는 세 칸을 다시 돌릴 수 있습니다. 세 그림이 모두 달라 보급을 받으면, 보급 3개마다 아군 4종 중 무작위 일반병 1명이 자동 출전합니다. 결과를 고르는 동안에도 병사는 계속 싸웁니다.</p>
+    <p>적을 처치하면 한 명당 10원을 얻습니다. 첫 업그레이드는 100원이고, 이후 50원씩 비싸집니다. 업그레이드마다 아군의 기본 공격력과 체력의 50%가 더해집니다. 돈과 강화 단계는 다음 라운드에도 이어집니다.</p>
+  </details>
+  </div>
+</main>
+<script id="engine">
+const Nyx = (() => {
+  const gateHp = 400;
+  const supplyCost = 3;
+  const spinTime = .5;
+  const roundLimit = 10;
+  const tierSeconds = 10;
+  const maxEnemiesPerSecond = 10;
+  const enemyLanes = [0, 3, 1, 4, 2];
+  const killReward = 10;
+  const startingUpgradeCost = 100;
+  const upgradeCostStep = 50;
+  const enemyEliteChance = .2;
+  const clockTolerance = 1e-8;
+  const types = {
+    shield: { name: "방패병", symbol: "방패", hp: 46, damage: 9, range: 23, interval: .74, speed: 51, color: "#87c9fe" },
+    bow: { name: "궁수", symbol: "활", hp: 26, damage: 9, range: 111, interval: .72, speed: 50, color: "#a7dfa3" },
+    magic: { name: "마법사", symbol: "별", hp: 28, damage: 14, range: 92, interval: 1.02, speed: 49, color: "#deafff" },
+    sword: { name: "칼병", symbol: "칼", hp: 34, damage: 12, range: 24, interval: .66, speed: 54, color: "#e8eee8" }
+  };
+  const symbols = Object.keys(types);
+  const baseEnemySpeed = 46;
+  const enemyTypes = {
+    gun: { name: "총병", hp: 20, damage: 6, range: 94, interval: 1.22, speed: baseEnemySpeed, color: "#f5b56f" },
+    spear: { name: "창병", hp: 24, damage: 5, range: 36, interval: .9, speed: baseEnemySpeed, color: "#f0d297" },
+    axe: { name: "도끼병", hp: 28, damage: 7, range: 22, interval: 1.12, speed: baseEnemySpeed, color: "#f79870" },
+    wall: { name: "방패병", hp: 24, damage: 5, range: 19, interval: .84, speed: baseEnemySpeed, color: "#ec938b" },
+    horse: { name: "기마병", hp: 36, damage: 7, range: 26, interval: 1.04, speed: baseEnemySpeed * .5, color: "#f0bd8d" }
+  };
+  const enemySymbols = Object.keys(enemyTypes);
+
+  function create() {
+    return createRound(1);
+  }
+
+  function createRound(round, gold = 0, upgradeLevel = 0) {
+    return {
+      phase: "ready", round, elapsed: 0, supply: 0, gold, upgradeLevel,
+      nextEnemy: 1, spawnSecond: 0, spawnedThisSecond: 0, enemiesSpawned: 0,
+      gates: {
+        ally: { team: "ally", type: "gate", hp: gateHp, x: 48 },
+        enemy: { team: "enemy", type: "gate", hp: gateHp, x: 432 }
+      },
+      army: [], enemy: [], nextId: 1,
+      slot: { phase: "ready", reels: [], outcome: null, finishAt: 0, rerollIndex: null }
+    };
+  }
+
+  function nextRound(state) {
+    if (state.phase !== "clear" || state.round >= roundLimit) return null;
+    return createRound(state.round + 1, state.gold, state.upgradeLevel);
+  }
+
+  function upgradeCost(state) {
+    return startingUpgradeCost + state.upgradeLevel * upgradeCostStep;
+  }
+
+  function unitMultiplier(state) {
+    return 1 + state.upgradeLevel * .5;
+  }
+
+  function canUpgrade(state) {
+    return (state.phase === "fight" || state.phase === "clear") && state.gold >= upgradeCost(state);
+  }
+
+  function upgrade(state) {
+    if (!canUpgrade(state)) return false;
+    state.gold -= upgradeCost(state);
+    state.upgradeLevel++;
+    const scale = unitMultiplier(state);
+    for (const unit of state.army) {
+      const healthRatio = unit.hp / unit.maxHp;
+      unit.maxHp = unit.baseHp * scale;
+      unit.hp = healthRatio * unit.maxHp;
+      unit.damage = unit.baseDamage * scale;
+    }
+    return true;
+  }
+
+  function classify(reels) {
+    const pair = reels.find(symbol => reels.filter(value => symbol === value).length >= 2);
+    if (!pair) return { kind: "supply" };
+    return { kind: reels.every(symbol => symbol === pair) ? "elite" : "pair", unit: pair };
+  }
+
+  function recruit(state, type, elite = false) {
+    const kit = types[type];
+    const baseHp = Math.round(kit.hp * (elite ? 1.65 : 1));
+    const baseDamage = Math.round(kit.damage * (elite ? 1.55 : 1));
+    const scale = unitMultiplier(state);
+    const hp = baseHp * scale;
+    const id = state.nextId++;
+    state.army.push({
+      ...kit, id, team: "ally", type, elite, hp, maxHp: hp, baseHp, baseDamage,
+      x: 62, lane: id % 5,
+      damage: baseDamage * scale, cooldown: .16
+    });
+  }
+
+  function enemyRate(state) {
+    const tier = Math.floor(state.spawnSecond / tierSeconds) + 1;
+    return Math.min(maxEnemiesPerSecond, tier);
+  }
+
+  function dispatchEnemy(state, rng) {
+    const rate = enemyRate(state);
+    const strength = 1.5 ** (state.round - 1);
+    const type = enemySymbols[Math.floor(rng() * enemySymbols.length)];
+    const elite = rng() < enemyEliteChance;
+    const kit = enemyTypes[type];
+    const hp = kit.hp * strength * (elite ? 1.65 : 1);
+    const damage = kit.damage * strength * (elite ? 1.55 : 1);
+    state.enemy.push({
+      ...kit, id: state.nextId++, team: "enemy", type, elite, x: 418,
+      lane: enemyLanes[state.enemiesSpawned % enemyLanes.length],
+      hp, maxHp: hp, damage, cooldown: .14
+    });
+    state.enemiesSpawned++;
+    state.spawnedThisSecond++;
+    if (state.spawnedThisSecond === rate) {
+      state.spawnSecond++;
+      state.spawnedThisSecond = 0;
+    }
+    state.nextEnemy = state.spawnSecond + (state.spawnedThisSecond + 1) / enemyRate(state);
+  }
+
+  function start(state) {
+    if (state.phase !== "ready") return false;
+    state.phase = "fight";
+    return true;
+  }
+
+  function spin(state) {
+    const { slot } = state;
+    if (state.phase !== "fight" || slot.phase === "rolling") return false;
+    const keepPair = slot.phase === "choose" && slot.outcome.kind === "pair";
+    slot.rerollIndex = keepPair ? slot.reels.findIndex(symbol => symbol !== slot.outcome.unit) : null;
+    slot.phase = "rolling";
+    if (!keepPair) {
+      slot.outcome = null;
+      slot.reels = [];
+    }
+    slot.finishAt = state.elapsed + spinTime;
+    return true;
+  }
+
+  function accept(state, rng = Math.random) {
+    const { slot } = state;
+    if (state.phase !== "fight" || slot.phase !== "choose") return false;
+    const result = slot.outcome;
+    if (result.kind === "supply") {
+      state.supply++;
+      if (state.supply >= supplyCost) {
+        state.supply -= supplyCost;
+        recruit(state, symbols[Math.floor(rng() * symbols.length)]);
+      }
+    } else {
+      recruit(state, result.unit, result.kind === "elite");
+    }
+    slot.phase = "ready";
+    return true;
+  }
+
+  function nearest(actor, targets) {
+    let best = null;
+    let closest = Infinity;
+    for (const target of targets) {
+      if (target.hp <= 0) continue;
+      const distance = Math.abs(target.x - actor.x);
+      if (distance < closest) {
+        best = target;
+        closest = distance;
+      }
+    }
+    return best;
+  }
+
+  function strike(actor, target, targets, events) {
+    target.hp = Math.max(0, target.hp - actor.damage);
+    if (target.type === "gate") {
+      events.push({ kind: "gate", actor, target });
+      return;
+    }
+    events.push({ kind: "strike", actor, target });
+    if (actor.type === "magic") {
+      for (const nearby of targets) {
+        if (nearby !== target && nearby.hp > 0 && Math.abs(nearby.x - target.x) <= 28) {
+          nearby.hp -= Math.ceil(actor.damage * .45);
+          events.push({ kind: "splash", actor, target: nearby });
+        }
+      }
+    }
+  }
+
+  function step(state, dt, rng = Math.random, enemyRng = Math.random) {
+    const events = [];
+    if (state.phase !== "fight" || dt <= 0) return events;
+    state.elapsed += dt;
+    while (state.elapsed + clockTolerance >= state.nextEnemy) {
+      dispatchEnemy(state, enemyRng);
+    }
+
+    // Collect attacks before applying damage so strikes can land together.
+    const attacks = [];
+    for (const actor of [...state.army, ...state.enemy]) {
+      const ally = actor.team === "ally";
+      const opponents = ally ? state.enemy : state.army;
+      const opposingGate = ally ? state.gates.enemy : state.gates.ally;
+      const target = nearest(actor, opponents) || opposingGate;
+      const delta = target.x - actor.x;
+      const distance = Math.abs(delta);
+      actor.cooldown -= dt;
+      if (delta) actor.facing = Math.sign(delta);
+      actor.walking = distance - actor.range > clockTolerance;
+      if (actor.walking) {
+        actor.x += Math.sign(delta) * Math.min(actor.speed * dt, distance - actor.range);
+      } else if (actor.cooldown <= 0) {
+        attacks.push({ actor, target, opponents });
+        actor.cooldown = actor.interval;
+      }
+    }
+    for (const { actor, target, opponents } of attacks) strike(actor, target, opponents, events);
+    state.army = state.army.filter(unit => unit.hp > 0);
+    state.enemy = state.enemy.filter(unit => {
+      if (unit.hp > 0) return true;
+      state.gold += killReward;
+      events.push({ kind: "reward", target: unit, amount: killReward });
+      return false;
+    });
+
+    const allyDestroyed = state.gates.ally.hp === 0;
+    const enemyDestroyed = state.gates.enemy.hp === 0;
+    if (allyDestroyed || enemyDestroyed) {
+      if (allyDestroyed) state.phase = enemyDestroyed ? "draw" : "lost";
+      else state.phase = state.round === roundLimit ? "won" : "clear";
+      if (state.slot.phase === "rolling") {
+        state.slot.phase = "ready";
+        state.slot.rerollIndex = null;
+      }
+      return events;
+    }
+    if (state.slot.phase === "rolling" && state.elapsed + clockTolerance >= state.slot.finishAt) {
+      const { slot } = state;
+      const rollSymbol = () => symbols[Math.floor(rng() * symbols.length)];
+      if (slot.rerollIndex === null) slot.reels = Array.from({ length: 3 }, rollSymbol);
+      else slot.reels[slot.rerollIndex] = rollSymbol();
+      slot.rerollIndex = null;
+      slot.outcome = classify(slot.reels);
+      slot.phase = "choose";
+      events.push({ kind: "slot" });
+    }
+    return events;
+  }
+
+  return {
+    create, nextRound, spin, accept, start, step, enemyRate,
+    upgrade, upgradeCost, unitMultiplier, canUpgrade,
+    gateHp, spinTime, supplyCost, roundLimit, killReward, types, symbols
+  };
+})();
+</script>
+<script id="art">
+const Art = (() => {
+  const W = 440;
+  const H = 200;
+  const ink = "#231b32";
+  const gates = { ally: 0, enemy: 0 };
+  const limit = t => Math.min(1, Math.max(0, t));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const icon = (() => {
+    function shape(ctx, color, points) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(points[0], points[1]);
+      for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+  
+    function block(ctx, color, x, y, width, height) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+    }
+  
+    function emblem(ctx, type) {
+      if (type === "shield") {
+        shape(ctx, "#152339", [7,2, 9,2, 9,3, 14,4, 14,10, 12,13, 8,16, 4,13, 2,10, 2,4, 7,3]);
+        shape(ctx, "#82c5f4", [8,3, 13,5, 13,10, 11,13, 8,15, 5,13, 3,10, 3,5]);
+        shape(ctx, "#3969a3", [8,5, 11,6, 11,10, 8,13, 5,10, 5,6]);
+        block(ctx, "#d6f2ff", 7, 6, 2, 6);
+        block(ctx, "#d6f2ff", 6, 8, 4, 2);
+      } else if (type === "bow") {
+        shape(ctx, "#92c98f", [4,2, 8,3, 11,5, 13,8, 11,11, 8,13, 4,14, 4,12, 8,11, 11,8, 8,5, 4,4]);
+        block(ctx, "#e1efc5", 4, 4, 1, 8);
+        block(ctx, "#f2e3a6", 2, 7, 11, 1);
+        shape(ctx, "#d4f3a6", [11,5, 15,7, 15,8, 11,10]);
+      } else if (type === "magic") {
+        shape(ctx, "#9b6ad4", [8,0, 11,5, 16,8, 11,11, 8,16, 5,11, 0,8, 5,5]);
+        shape(ctx, "#d6aaff", [8,2, 10,6, 14,8, 10,10, 8,14, 6,10, 2,8, 6,6]);
+        shape(ctx, "#f9ddff", [8,4, 9,7, 12,8, 9,9, 8,12, 7,9, 4,8, 7,7]);
+      } else if (type === "sword") {
+        shape(ctx, "#e8ecf1", [5,9, 12,2, 15,1, 14,4, 7,11]);
+        shape(ctx, "#d2a76b", [4,8, 9,13, 7,14, 2,9]);
+        shape(ctx, "#a1a5bc", [5,11, 6,12, 3,15, 1,15, 1,13]);
+      } else if (type === "crest") {
+        shape(ctx, "#f5cc80", [8,0, 10,4, 15,6, 13,11, 8,16, 3,11, 1,6, 6,4]);
+        shape(ctx, "#33263d", [8,3, 12,6, 11,11, 8,14, 5,11, 4,6]);
+        block(ctx, "#ffe6ae", 7, 5, 2, 6);
+        block(ctx, "#ffe6ae", 5, 7, 6, 2);
+      } else {
+        shape(ctx, "#8d809f", [8,3, 13,8, 8,13, 3,8]);
+        shape(ctx, "#2a293b", [8,5, 11,8, 8,11, 5,8]);
+      }
+    }
+  
+    function icon(canvas, type) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.scale(2, 2);
+      emblem(ctx, type);
+      ctx.restore();
+    }
+    return icon;
+  })();
+  function shape(ctx, data, color, outline = null, width = 1.25) {
+    const path = new Path2D(data);
+    if (color) { ctx.fillStyle = color; ctx.fill(path); }
+    if (outline) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(path);
+    }
+  }
+  function oval(ctx, x, y, rx, ry, color, outline = null) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (outline) {
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = outline;
+      ctx.stroke();
+    }
+  }
+  function glow(ctx, x, y, size, color) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, size);
+    light.addColorStop(0, color);
+    light.addColorStop(1, color.slice(0, 7) + "00");
+    ctx.fillStyle = light;
+    ctx.fillRect(x - size, y - size, size * 2, size * 2);
+  }
+  function star(ctx, x, y, size, color) {
+    const short = size * .25;
+    shape(ctx, `M${x} ${y-size} L${x+short} ${y-short} ${x+size} ${y} ${x+short} ${y+short}
+      ${x} ${y+size} ${x-short} ${y+short} ${x-size} ${y} ${x-short} ${y-short} Z`, color);
+  }
+  function ribbon(ctx, x, y, wave, color, light) {
+    shape(ctx, `M${x} ${y} Q${x+13} ${y-4+wave} ${x+31} ${y-1-wave}
+      L${x+25} ${y+6-wave} ${x+32} ${y+13-wave} Q${x+18} ${y+11+wave} ${x} ${y+13} Z`, color, ink);
+    star(ctx, x+8, y+5, 4, light);
+  }
+
+  const backdrop = document.createElement("canvas");
+  backdrop.width = W * 2;
+  backdrop.height = H * 2;
+  const sky = backdrop.getContext("2d");
+  sky.scale(2, 2);
+  const dusk = sky.createLinearGradient(0, 0, 0, H);
+  dusk.addColorStop(0, "#19213e");
+  dusk.addColorStop(.43, "#564364");
+  dusk.addColorStop(.73, "#bc807a");
+  dusk.addColorStop(1, "#6b4658");
+  sky.fillStyle = dusk;
+  sky.fillRect(0, 0, W, H);
+  glow(sky, 302, 70, 96, "#ff9e8d61");
+  glow(sky, 302, 70, 47, "#ffe4a84c");
+  const moon = sky.createRadialGradient(294, 56, 2, 302, 67, 30);
+  moon.addColorStop(0, "#fff0ba");
+  moon.addColorStop(1, "#e8a77d");
+  oval(sky, 302, 67, 25.5, 25.5, moon);
+  oval(sky, 289, 57, 4, 2.4, "#d4987d24");
+  oval(sky, 306, 64, 7, 3.1, "#d4987d24");
+  oval(sky, 309, 51, 2, 1.5, "#d4987d2b");
+  shape(sky, "M278 72 Q304 66 326 68 Q326 76 322 80 Q300 78 281 83 Z", "#e7a98d75");
+  shape(sky, "M177 41 Q211 33 249 37 Q229 40 201 42 L180 45 Z", "#d5a2b660");
+  shape(sky, "M272 76 Q317 68 368 71 Q391 72 404 70 Q390 77 353 78 Q300 76 272 80 Z", "#edb7a48c");
+  shape(sky, "M49 88 Q91 78 124 80 Q153 75 177 82 Q147 87 105 85 Q76 85 49 90 Z", "#e2aeab57");
+  shape(sky, "M23 51 Q57 45 94 49 Q113 46 137 47 Q115 51 90 52 Q54 51 23 55 Z", "#98a4cb38");
+  shape(sky, "M113 64 Q143 61 170 63 Q160 68 135 67 L118 69 Z", "#c7aaba58");
+  shape(sky, "M334 48 Q364 40 395 45 L376 49 Q355 47 337 51 Z", "#b4a4c153");
+  for (let i = 0; i < 43; i++) {
+    const x = (i * 71 + 9) % W;
+    const y = (i * 23 + 5) % 96;
+    if (i % 12 === 0) star(sky, x, y, 2, "#ffe3b0bd");
+    else oval(sky, x, y, .55, .55, "#f9d7d17d");
+  }
+  shape(sky, "M0 122 Q29 109 61 102 L84 84 100 82 129 112 167 93 181 94 222 123 265 98 283 89 308 109 338 97 354 100 389 126 440 105 V162 H0 Z", "#614966");
+  shape(sky, "M61 102 L84 84 100 82 129 112 107 98 98 91 94 96 85 91 Z M265 98 L283 89 308 109 285 99 279 100 273 98 Z", "#e7acaa45");
+  shape(sky, "M150 111 L167 93 181 94 203 112 179 102 171 104 165 101 Z", "#c69eac42");
+  shape(sky, "M0 125 Q35 116 79 126 L130 106 148 115 174 121 208 122 229 109 254 107 272 119 299 125 335 110 362 123 383 120 414 110 440 118 V167 H0 Z", "#4b3f5b");
+  shape(sky, "M0 137 Q35 128 65 134 Q95 133 119 126 Q151 130 174 138 Q208 137 225 131 Q249 129 276 138 Q320 128 344 135 Q399 120 440 133 V172 H0 Z", "#373249");
+  for (let i = 0; i < 45; i++) {
+    const x = (i * 31 + 3) % W;
+    const h = 6 + (i * 11) % 20;
+    shape(sky, `M${x} ${137-h} Q${x+2} ${137-h*.55} ${x+5+h*.15} 139 H${x-6-h*.15} Q${x-2} ${135-h*.5} ${x} ${137-h} Z`,
+      i % 2 ? "#302c44" : "#3c354c");
+  }
+  const mist = sky.createLinearGradient(70, 122, 355, 138);
+  mist.addColorStop(0, "#eec0ae06");
+  mist.addColorStop(.48, "#eec0ae35");
+  mist.addColorStop(1, "#eec0ae00");
+  shape(sky, "M47 129 Q123 119 196 129 Q252 133 331 121 Q293 136 235 136 Q141 126 47 132 Z", mist);
+  shape(sky, "M0 151 Q91 142 179 148 Q266 147 331 145 L440 150 V200 H0 Z", "#73545e");
+  shape(sky, "M0 161 Q91 149 177 155 Q331 150 440 163 V188 Q331 176 226 181 Q118 181 0 192 Z", "#9a6d6c");
+  shape(sky, "M0 169 Q81 161 173 163 Q301 156 440 171 V178 Q335 166 249 171 Q106 171 0 180 Z", "#aa7d74");
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 73 + 4) % W;
+    const y = 154 + i * 7 % 44;
+    oval(sky, x, y, .8 + i % 4 * .9, .45 + i % 3 * .35, i % 3 ? "#674e5982" : "#cf99838e");
+  }
+  for (let row = 0; row < 3; row++) {
+    const y = 171 + row*7;
+    const width = 10 + row*5;
+    for (let i = 0; i < 24; i++) {
+      const x = 34 + i*(width+6) + (row%2 ? 6 : 0);
+      if (x > 410 || (i+row)%4 === 2) continue;
+      const wave = 2*Math.sin(x/70+row);
+      shape(sky, `M${x} ${y+wave} l${width*.72} -1.1 ${width*.3} 2 -${width*.66} 2.7 -${width*.32} -1.2 Z`,
+        (i+row)%3 ? "#976c6b9c" : "#bb8b7d85", "#513f4f64", .46);
+    }
+  }
+  shape(sky, "M0 190 Q35 185 69 191 Q91 194 126 200 H0 Z M440 190 Q401 183 366 191 L341 200 H440 Z", "#533f53");
+  for (const [x, y, side] of [[12,196,1],[37,196,-1],[60,199,1],[93,200,-1],[383,199,1],[421,196,-1],[432,198,1]]) {
+    shape(sky, `M${x} ${y} q${side*5} -4 ${side*8} -10 q${side*2} 4 ${side*-3} 10 q${side*4} -2 ${side*8} -4 q${side*-2} 3 ${side*-6} 6 Z`, "#41364c");
+  }
+
+  function drawFortressStone(ctx, ally, state) {
+    const stone = ally ? "#536985" : "#69546a";
+    const trim = ally ? "#828ca6" : "#997384";
+    const shadow = ally ? "#364763" : "#4b3c55";
+    if (state === 2) {
+      shape(ctx, "M0 119 L10 125 14 114 25 131 35 127 45 143 55 141 69 155 H0 Z", shadow, ink, 2);
+      for (let i = 0; i < 12; i++) {
+        const x = 3 + i*17%59;
+        const y = 133 + i*13%19;
+        shape(ctx, `M${x} ${y} l6 -3 6 3 -3 4 -7 1 Z`, i%3 ? stone : trim, ink, .6);
+      }
+      return;
+    }
+    shape(ctx, "M-5 69 H17 V57 H26 V70 H38 V62 H45 V76 H53 V153 H-5 Z", shadow, ink, 2);
+    const stoneLight = ctx.createLinearGradient(0, 88, 63, 147);
+    stoneLight.addColorStop(0, trim);
+    stoneLight.addColorStop(.47, stone);
+    stoneLight.addColorStop(1, shadow);
+    shape(ctx, "M-3 91 H5 V79 H14 V91 H23 V79 H31 V91 H41 V81 H50 V92 H61 V85 H70 V151 L58 156 H-3 Z", stoneLight, ink, 2);
+    shape(ctx, "M-2 91 H70 V96 H-2 Z M58 100 H68 V150 H58 Z", trim + "8d");
+    shape(ctx, "M-1 97 H69 M59 100 V149", null, "#efe0d45e", .85);
+    shape(ctx, "M32 76 Q33 70 37 68 Q41 70 41 77 V87 H32 Z", "#2f283d", ink, .75);
+    shape(ctx, "M35 77 Q36 72 38 72 V83 H35 Z", ally ? "#8fb6d3" : "#e9a282");
+    for (let row = 0; row < 6; row++) {
+      const y = 99 + row*8;
+      shape(ctx, `M1 ${y} H66 M${row%2 ? 7 : 12} ${y} v7 M${row%2 ? 51 : 57} ${y} v7`, null, "#231d328c", .75);
+      for (let col = 0; col < 5; col++) {
+        const x = 1 + col*12 + row%2*5;
+        if (x > 64) continue;
+        shape(ctx, `M${x} ${y+1} h7 l-2 2 h-5 Z`, (col+row)%3 ? "#e8dae317" : "#1d182b24");
+      }
+    }
+    const arch = ally ? "M13 153 V126 Q13 111 31 107 Q51 109 51 126 V153 Z" : "M13 153 V124 L32 104 51 124 V153 Z";
+    const door = ally ? "M17 153 V126 Q17 115 31 112 Q46 114 46 126 V153 Z" : "M17 153 V126 L32 110 46 126 V153 Z";
+    shape(ctx, arch, trim, ink);
+    shape(ctx, door, ally ? "#2b344b" : "#392f43", ink);
+    for (let x = 21; x <= 42; x += 6) {
+      shape(ctx, `M${x} 126 v24`, null, ally ? "#5d89a3" : "#91646d", 1.4);
+    }
+    shape(ctx, "M19 141 H45", null, "#ac7d6e", 1.6);
+    shape(ctx, ally ? "M17 126 Q17 112 31 110 Q46 112 46 125" : "M17 125 L32 108 L46 125", null, "#f4cebc77", 1.15);
+    oval(ctx, 32, 141, 2.3, 2, ally ? "#b4d1de" : "#e5a389", ink);
+    shape(ctx, "M24 46 V80", null, "#b5967f", 1.7);
+    for (const x of [8, 59]) {
+      glow(ctx, x, 117, 14, "#ffae7370");
+      shape(ctx, `M${x-2} 124 H${x+2} l1 -5 h-6 Z`, "#8a554e", ink);
+    }
+    if (state === 1) shape(ctx, "M56 93 L49 104 54 109 47 119 53 126 49 134 52 150", null, "#2a2033", 2.4);
+  }
+
+  const stoneLayers = new Map();
+  function fortress(ctx, side, wind, shake) {
+    const ally = side === "ally";
+    const state = gates[side];
+    const key = side + state;
+    if (!stoneLayers.has(key)) {
+      const layer = document.createElement("canvas");
+      layer.width = 150;
+      layer.height = 322;
+      const stoneCtx = layer.getContext("2d");
+      stoneCtx.scale(2, 2);
+      drawFortressStone(stoneCtx, ally, state);
+      stoneLayers.set(key, layer);
+    }
+    ctx.save();
+    if (!ally) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+    ctx.translate(shake, 0);
+    ctx.drawImage(stoneLayers.get(key), 0, 0, 75, 161);
+    if (state < 2) {
+      ribbon(ctx, 24, 47, wind, ally ? "#3f82a4" : "#ab5463", ally ? "#bcecff" : "#ffcfac");
+      for (const x of [8, 59]) {
+        const flicker = wind * .4;
+        shape(ctx, `M${x} ${113+flicker} q6 5 1 8 q-5 0 -3 -4 Z`, "#ed9461");
+        star(ctx, x, 117 + flicker, 2.8, "#ffe1a3");
+      }
+    }
+    ctx.restore();
+  }
+
+  function horse(ctx, walk) {
+    const lift = Math.sin(walk) * 2.8;
+    for (const [x, swing] of [[-16,lift],[-8,-lift],[9,lift],[15,-lift]]) {
+      shape(ctx, `M${x} -16 q0 5 ${swing} 11 l1 5 h-4 l-2 -8 Z`, "#715365", ink, 1.15);
+    }
+    shape(ctx, "M-22 -18 Q-32 -21 -30 -13 Q-27 -8 -23 -12", null, "#543d54", 3);
+    shape(ctx, "M-24 -18 Q-21 -27 -8 -26 L7 -25 Q13 -28 16 -35 L23 -40 25 -36 29 -37 30 -31 36 -27 Q38 -24 34 -21 L26 -22 18 -14 Q11 -13 7 -15 Q-14 -12 -22 -15 Z", "#9a695d", ink, 1.4);
+    shape(ctx, "M13 -24 Q18 -27 20 -34 L26 -36 29 -32 27 -24 20 -19 Z", "#9a8392", ink);
+    shape(ctx, "M-15 -24 Q-6 -24 6 -23 L3 -16 -13 -17 Z", "#854a63", ink);
+    shape(ctx, "M-11 -22 H2", null, "#edb581", 1.3);
+    oval(ctx, 27, -30, 1.6, 1, "#ffdbac");
+  }
+
+  function soldier(ctx, unit, x, y, scale, facing, pose = {}) {
+    const enemy = unit.team === "enemy";
+    const riding = unit.id === "horse";
+    const gait = pose.gait || 0;
+    const sway = pose.sway || 0;
+    const stride = Math.sin(gait) * (pose.walking ? 5 : 1);
+    const arm = pose.arm || 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing * scale, scale);
+    oval(ctx, 0, 1, riding ? 32 : 19, 3.8, "#2117294d");
+    if (riding) { horse(ctx, gait); ctx.translate(-4, -19); ctx.scale(.87, .87); }
+    ctx.translate(0, -Math.abs(stride) * .31);
+    ctx.rotate(sway * .045);
+    shape(ctx, `M-9 -29 Q-17 -24 ${-19-stride} -12 L${-16-stride} -6 Q-8 -9 -2 -13 Z`,
+      enemy ? "#58354f" : "#363755", ink);
+    for (const [base, offset, color] of [[-5,-stride,"#49425c"],[6,stride,"#5f5872"]]) {
+      shape(ctx, `M${base-4} -15 L${base+4} -15 Q${base+2+offset*.6} -8 ${base+2+offset} -3
+        q5 1 5 4 h-10 v-4 Q${base-5+offset*.5} -9 ${base-4} -15 Z`, color, ink);
+    }
+    shape(ctx, "M-11 -29 Q-5 -35 7 -33 Q13 -31 13 -24 L10 -12 Q1 -9 -9 -13 L-12 -22 Z", unit.body, ink, 1.5);
+    shape(ctx, "M-11 -25 Q-4 -28 9 -24 L11 -17 Q4 -14 -8 -16 Z", unit.light + "6c");
+    shape(ctx, "M-8 -27 Q0 -30 7 -26 M-7 -20 Q1 -18 7 -20", null, unit.light + "ac", 1.1);
+    shape(ctx, "M-9 -13 Q1 -11 10 -13", null, "#d1a284", 1.5);
+    oval(ctx, 1.5, -12.5, 2, 1.6, "#e9b482", ink);
+    shape(ctx, "M-9 -35 Q-12 -43 -6 -48 Q4 -52 9 -45 L11 -38 9 -33 Q5 -29 0 -30 L-6 -33 Z", "#e9ad8b", ink, 1.35);
+    if (unit.id === "mage") {
+      shape(ctx, "M-16 -39 Q-11 -45 -7 -46 Q-3 -51 -3 -61 L4 -56 11 -45 Q15 -44 17 -39 Q3 -36 -16 -39 Z", unit.body, ink, 1.25);
+      shape(ctx, "M-11 -41 Q3 -43 12 -42", null, unit.light, 1.4);
+      star(ctx, -3, -48, 2.2, "#ffdeaa");
+    } else if (unit.id === "archer" || unit.id === "gun") {
+      shape(ctx, "M-11 -37 Q-17 -48 -6 -52 Q3 -57 9 -49 L13 -43 Q9 -42 5 -45 Q-1 -42 -7 -34 Z", unit.body, ink);
+      shape(ctx, "M-8 -48 Q-4 -52 3 -51", null, unit.light, 1.3);
+      if (unit.id === "gun") shape(ctx, "M-12 -43 Q1 -44 13 -42", null, "#e0a486", 2);
+    } else {
+      shape(ctx, "M-11 -36 L-13 -45 Q-10 -54 1 -54 Q11 -53 12 -44 L15 -40 H-4 L-5 -34 Z", enemy ? "#89718a" : "#8eb3ca", ink, 1.3);
+      shape(ctx, "M-10 -46 Q-6 -52 3 -51 L9 -47", null, enemy ? "#f3abb0" : "#d2f0fc", 1.35);
+      if (enemy) shape(ctx, "M-5 -53 Q-2 -61 7 -57 L6 -52 Z", unit.body, ink);
+    }
+    shape(ctx, "M4 -38 l3 -1 M6 -34 q2 1 3 0", null, ink, 1);
+    oval(ctx, 6.8, -37, .8, .95, ink);
+
+    ctx.save();
+    ctx.translate(8, -26);
+    ctx.rotate(arm);
+    shape(ctx, "M-4 -3 Q1 -4 5 0 L10 4 L8 8 Q0 6 -4 2 Z", unit.body, ink);
+    switch (unit.id) {
+      case "guard":
+        shape(ctx, "M6 -9 Q13 -11 21 -7 L20 5 Q16 13 10 14 Q4 11 3 3 Z", "#598bb7", ink, 1.55);
+        shape(ctx, "M8 -7 Q15 -8 19 -6 L18 4 Q15 10 10 11", null, "#b9edff", 1.65);
+        star(ctx, 12, 1, 5, "#d2edf8");
+        break;
+      case "wall":
+        shape(ctx, "M6 -9 L22 -7 21 10 16 14 6 12 3 8 3 -6 Z", "#9c576b", ink, 1.5);
+        shape(ctx, "M6 -7 L21 -5 M8 0 l11 1 M8 9 l9 1", null, "#f1a894", 1.4);
+        break;
+      case "mage":
+        shape(ctx, "M13 19 Q15 3 14 -12", null, "#dbb5c9", 2.3);
+        glow(ctx, 14, -15, 11, "#ba6cfd9b");
+        star(ctx, 14, -15, 7, "#dfb3ff");
+        star(ctx, 14, -15, 3.2, "#fff0fc");
+        break;
+      case "sword":
+        shape(ctx, "M7 4 L21 -12 25 -15 24 -9 11 8 Z", "#e8f4f8", ink, 1.1);
+        shape(ctx, "M8 3 L13 8 M10 7 L6 11", null, "#e8b981", 1.7);
+        break;
+      case "archer":
+        shape(ctx, "M9 -11 Q25 1 9 14", null, "#eebf87", 2.2);
+        shape(ctx, "M9 -11 L6 1 9 14 M6 1 H23", null, "#edecd4", .8);
+        break;
+      case "gun":
+        shape(ctx, "M1 1 L12 0 15 -2 26 -2 27 2 14 3 8 8 2 6 Z", "#9e766c", ink);
+        shape(ctx, "M14 -1 H26", null, "#e7bda2", 1.4);
+        break;
+      case "spear":
+      case "horse":
+        shape(ctx, "M0 9 L27 -3", null, "#b88f73", 2.4);
+        shape(ctx, "M25 -6 L34 -6 28 0 Z", "#eed6a9", ink, .9);
+        break;
+      case "axe":
+        shape(ctx, "M6 12 L16 -12", null, "#c69469", 2.4);
+        shape(ctx, "M13 -12 Q19 -15 25 -11 L22 -3 Q16 -3 13 -8 Z", "#e4b3ac", ink, 1.2);
+        break;
+    }
+    ctx.restore();
+    if (pose.elite) {
+      glow(ctx, 0, -54, 14, "#fbc37759");
+      star(ctx, 0, unit.id === "mage" ? -66 : -61, 5.5, "#ffe0a0");
+      shape(ctx, "M-8 -30 L-11 -25 M8 -32 L12 -27", null, "#efbd73", 1.9);
+    }
+    ctx.restore();
+  }
+
+  function burst(ctx, x, y, tint, progress, size = 1) {
+    const t = limit(progress);
+    if (t >= 1) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - t;
+    glow(ctx, x, y, (21 + 15*t)*size, tint + "a0");
+    star(ctx, x, y, (16 - 13*t)*size, tint);
+    star(ctx, x, y, (8 - 6*t)*size, "#fff3cb");
+    for (let i = 0; i < 7; i++) {
+      const angle = i*2.4;
+      const d = (6+t*(18+i%3*5))*size;
+      oval(ctx, x+Math.cos(angle)*d, y+Math.sin(angle)*d*.68, (2-t)*size, (1-t*.65)*size, tint);
+    }
+    ctx.restore();
+  }
+  function attackFx(ctx, unit, origin, target, direction, progress, wallHit, promoted) {
+    const release = limit((progress - .33) / .26);
+    const impact = limit((progress - .59) / .38);
+    const height = wallHit ? 127 : 132;
+    const tint = promoted ? "#ffcc83" : unit.light;
+    if (progress < .29 || progress > .99) return;
+    ctx.save();
+    if (unit.ranged) {
+      if (unit.id === "gun" && progress < .47) {
+        burst(ctx, origin + 28*direction, height-3, "#ffd18a", (progress-.29)*5.5, .7);
+        oval(ctx, origin+direction*34, height-8-release*5, 5+release*4, 3+release*4, "#cab8b15c");
+      }
+      if (release < 1) {
+        const sourceX = origin + direction*20;
+        const px = mix(sourceX, target, release);
+        const py = height - 4 - Math.sin(Math.PI*release) * (unit.id === "mage" ? 22 : 5);
+        const trail = unit.id === "mage" ? 26 : 16;
+        shape(ctx, `M${px-direction*trail} ${py+5} Q${px-direction*9} ${py-2} ${px} ${py}`, null, tint + "b5", unit.id === "mage" ? 4 : 1.7);
+        if (unit.id === "mage") {
+          glow(ctx, px, py, 19, tint + "b0");
+          star(ctx, px, py, 7, "#ffecfd");
+        } else {
+          shape(ctx, `M${px-direction*5} ${py-2} L${px+direction*4} ${py} ${px-direction*5} ${py+2} Z`, tint);
+        }
+      }
+    } else if (unit.id === "horse") {
+      for (let i = 0; i < 5; i++) oval(ctx, origin-direction*(15+i*6+release*12), 156+i%2*4, 5+i+release*7, 2.5+i*.3, "#c7a09268");
+    } else if (unit.id === "spear") {
+      ctx.globalAlpha = 1 - impact;
+      shape(ctx, `M${origin} ${height+2} L${mix(origin,target,release)+direction*9} ${height-3}`, null, tint, 2.7);
+      ctx.globalAlpha = 1;
+    } else {
+      const shield = unit.id === "guard" || unit.id === "wall";
+      const reach = shield ? 24 : unit.id === "axe" ? 38 : 32;
+      const center = origin + direction * (10 + release * 10);
+      const lift = (1-release)*17;
+      ctx.globalAlpha = (1-impact) * .93;
+      shape(ctx, `M${center-direction*9} ${height-27+lift}
+        Q${center+direction*reach} ${height-29+lift} ${center+direction*reach} ${height-4+lift}
+        Q${center+direction*(reach-8)} ${height+7+lift} ${center-direction*4} ${height+13+lift}
+        Q${center+direction*(reach-3)} ${height-1+lift} ${center+direction*(reach-12)} ${height-12+lift}
+        Q${center+direction*7} ${height-22+lift} ${center-direction*9} ${height-27+lift} Z`, tint);
+      ctx.globalAlpha = 1;
+    }
+    if (progress >= .59) {
+      if (unit.id === "mage") {
+        ctx.globalAlpha = (1-impact)*.64;
+        ctx.beginPath();
+        ctx.ellipse(target, height + 12, 7+impact*27, 2+impact*9, 0, 0, Math.PI*2);
+        ctx.strokeStyle = tint;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      burst(ctx, target, height-2, tint, impact, unit.id === "mage" ? 1.2 : .8);
+      if (wallHit) {
+        ctx.globalAlpha = 1-impact;
+        for (let i = 0; i < 12; i++) {
+          const dx = Math.cos(i*2.4)*(4+i%4*7)*impact;
+          const dy = -impact*(13+i%5*7)+impact**2*21;
+          oval(ctx, target+dx, height+dy, 2+i%3, 1.5+i%2, i%3 ? "#b795a0" : "#f0b893");
+        }
+      }
+    }
+    ctx.restore();
+  }
+  const spriteIds = { shield: "guard", bow: "archer" };
+  const rangedTypes = new Set(["gun", "magic", "bow"]);
+  // Character artwork is rendered at half the scale used in the concept preview.
+  const characterScale = { foot: 1.19 * .5, horse: 1.13 * .5 };
+
+  function sprite(unit) {
+    return {
+      id: spriteIds[unit.type] || unit.type,
+      team: unit.team,
+      body: unit.team === "enemy" ? "#884855" : unit.type === "magic" ? "#6d469d"
+        : unit.type === "bow" ? "#42796a" : "#3677a5",
+      light: unit.color || "#f4d18f",
+      ranged: rangedTypes.has(unit.type)
+    };
+  }
+
+  function footing(unit) {
+    return unit.team === "enemy" ? 148 + unit.lane * 6 : 151 + unit.lane * 5;
+  }
+
+  function fieldX(x) {
+    return x * W / 480;
+  }
+
+  function gateState(gate) {
+    if (gate.hp <= 0) return 2;
+    return gate.hp <= Nyx.gateHp * .5 ? 1 : 0;
+  }
+
+  function field(canvas, game, time, effects) {
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    ctx.drawImage(backdrop, 0, 0, W, H);
+    const gateHit = { ally: 0, enemy: 0 };
+    const attackAge = new Map();
+    const targetAge = new Map();
+    for (const effect of effects) {
+      if (effect.kind === "gate") gateHit[effect.target.team] = Math.max(gateHit[effect.target.team], 1 - effect.age / .42);
+      if (effect.kind === "strike" || effect.kind === "gate") attackAge.set(effect.actor.id, effect.age);
+      if (effect.kind === "strike" || effect.kind === "splash") targetAge.set(effect.target.id, effect.age);
+    }
+    for (const side of ["ally", "enemy"]) {
+      gates[side] = gateState(game.gates[side]);
+      fortress(ctx, side, time ? Math.sin(time * 2.6 + (side === "ally" ? 0 : 1)) * 1.6 : 0,
+        gateHit[side] * Math.sin(time * 61) * 1.6);
+    }
+
+    const crowd = [...game.army, ...game.enemy].sort((a, b) => footing(a) - footing(b) || a.x - b.x);
+    for (const unit of crowd) {
+      const age = attackAge.get(unit.id);
+      const struck = targetAge.get(unit.id);
+      const swing = age === undefined ? 0 : Math.sin(Math.PI * limit(1 - age / .42));
+      const recoil = struck === undefined ? 0 : Math.max(0, 1 - struck / .18);
+      const direction = unit.facing || (unit.team === "ally" ? 1 : -1);
+      const x = fieldX(unit.x);
+      const ground = footing(unit);
+      const walking = Boolean(time && unit.walking && game.phase === "fight");
+      const gait = time * (unit.type === "horse" ? 10 : 18) + unit.id * .8;
+      if (walking) {
+        const dust = Math.max(0, Math.cos(gait + 1.2));
+        if (dust) {
+          ctx.save();
+          ctx.globalAlpha = dust * (unit.type === "horse" ? .45 : .23);
+          oval(ctx, x - direction * (8 + dust * 4), ground + 1, 2 + dust * 2.5, .9, "#f6cca2");
+          oval(ctx, x - direction * (13 + dust * 3), ground - 1, 1.8, 1.2, "#ebba96");
+          ctx.restore();
+        }
+      }
+      soldier(ctx, sprite(unit), x - direction * recoil * 2, ground,
+        unit.type === "horse" ? characterScale.horse : characterScale.foot, direction, {
+          walking,
+          gait,
+          sway: recoil - swing,
+          arm: -swing * .9,
+          elite: unit.elite
+        });
+      if (unit.hp < unit.maxHp) {
+        const y = ground - (unit.type === "horse" ? 42 : 34) - (unit.elite ? 4 : 0);
+        ctx.fillStyle = "#21192dc4";
+        ctx.fillRect(x - 7, y, 14, 2);
+        ctx.fillStyle = unit.team === "enemy" ? "#ed9e87" : "#a7dfff";
+        ctx.fillRect(x - 7, y, 14 * unit.hp / unit.maxHp, 2);
+      }
+    }
+
+    // Keep the newest strike effects readable when many soldiers attack in the same moment.
+    for (const effect of effects.slice(-42)) {
+      const { kind, actor, target, age, amount } = effect;
+      const x = fieldX(target.x);
+      if (kind === "reward") {
+        ctx.save();
+        ctx.globalAlpha = limit((.85 - age) * 3);
+        ctx.font = 'bold 10px "Malgun Gothic",system-ui,sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe0a3";
+        ctx.strokeStyle = "#241a2e";
+        ctx.lineWidth = 2;
+        const rewardX = Math.min(W - 18, Math.max(18, x));
+        const rewardY = footing(target) - 24 - age * 22;
+        ctx.strokeText("+" + amount + "원", rewardX, rewardY);
+        ctx.fillText("+" + amount + "원", rewardX, rewardY);
+        ctx.restore();
+        continue;
+      }
+      if (kind === "splash") {
+        burst(ctx, x, footing(target) - 12, "#e1b2fc", limit(age / .42), .46);
+        continue;
+      }
+      const direction = Math.sign(target.x - actor.x) || (actor.team === "ally" ? 1 : -1);
+      const wallHit = kind === "gate";
+      const height = wallHit ? 130 : footing(target) - 14;
+      const origin = fieldX(actor.x);
+      // Reuse the preview poses while shrinking their trails to the battlefield scale.
+      ctx.save();
+      ctx.translate(origin * .32, height - (wallHit ? 127 : 132) * .68);
+      ctx.scale(.68, .68);
+      attackFx(ctx, sprite(actor), origin, origin + (x - origin) / .68, direction,
+        .40 + .6 * limit(age / .42), wallHit, actor.elite);
+      ctx.restore();
+    }
+  }
+  return { icon, field };
+})();
+</script>
+<script id="controls">
+(() => {
+  const $ = id => document.getElementById(id);
+  const field = $("field");
+  const main = $("mainAction");
+  const rerollButton = $("reroll");
+  const upgradeButton = $("upgrade");
+  const feedback = $("message").parentElement;
+  const armory = upgradeButton.closest(".armory");
+  const reelTiles = [...document.querySelectorAll(".reel")];
+  const troopCards = [...document.querySelectorAll(".troop")];
+  const pips = [...document.querySelectorAll(".pips i")];
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const resultInfo = {
+    clear: ["라운드 승리!", "다음 라운드에서는 적의 공격력과 체력이 1.5배가 됩니다.", "다음 라운드"],
+    won: ["10라운드 클리어!", "모든 라운드에서 승리했습니다.", "처음부터 다시"],
+    lost: ["패배", "우리 성문이 무너져 게임이 끝났습니다.", "처음부터 다시"],
+    draw: ["무승부", "양쪽 성문이 동시에 무너졌습니다.", "처음부터 다시"]
+  };
+  let game = Nyx.create();
+  let effects = [];
+  let sound = false;
+  let audioContext;
+  let notice = "";
+  let lastTime = 0;
+  let lastSpinFrame = -1;
+  let lastPaint = -Infinity;
+  let lastPaintPhase;
+  let restoreFocus = false;
+
+  function play(notes) {
+    if (!sound || !audioContext || audioContext.state !== "running") return;
+    const { currentTime } = audioContext;
+    notes.forEach((frequency, index) => {
+      const start = currentTime + index * .085;
+      const oscillator = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      oscillator.type = "triangle";
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(.065, start);
+      volume.gain.exponentialRampToValueAtTime(.001, start + .16);
+      oscillator.connect(volume).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + .17);
+    });
+  }
+
+  $("sound").addEventListener("click", async () => {
+    try {
+      audioContext ||= new AudioContext();
+      if (!sound) await audioContext.resume();
+      sound = !sound;
+      $("sound").textContent = sound ? "소리 켬" : "소리 끔";
+      $("sound").setAttribute("aria-pressed", String(sound));
+      if (sound) play([440, 587]);
+    } catch {
+      $("sound").textContent = "소리 사용 불가";
+      $("sound").disabled = true;
+    }
+  });
+
+  function drawReels(values, highlight, rolling = false) {
+    reelTiles.forEach((tile, index) => {
+      const value = values[index];
+      const spinning = rolling && (game.slot.rerollIndex === null || game.slot.rerollIndex === index);
+      const locked = rolling && !spinning;
+      tile.dataset.unit = value || "";
+      tile.dataset.matched = String(Boolean(!spinning && value && value === highlight?.unit));
+      tile.dataset.locked = String(locked);
+      tile.dataset.elite = String(highlight?.kind === "elite");
+      tile.classList.toggle("rolling", spinning);
+      Art.icon(tile.querySelector("canvas"), value);
+      const label = value ? Nyx.types[value].symbol : "대기";
+      tile.querySelector("span").textContent = spinning ? "회전 중" : label + (locked ? " · 고정" : "");
+    });
+  }
+
+  function instructions() {
+    if (game.phase === "ready") {
+      return ["적 성문을 먼저 무너뜨리세요.", "시작하면 아무 조작이 없어도 적이 계속 출전합니다."];
+    }
+    if (resultInfo[game.phase]) {
+      const hint = game.phase === "clear"
+        ? "다음 라운드는 새 병력과 온전한 성문으로 시작합니다."
+        : "다시 플레이하면 1라운드부터 시작합니다.";
+      return [resultInfo[game.phase][1], hint];
+    }
+    const { phase, outcome } = game.slot;
+    if (phase === "rolling") {
+      const activity = game.slot.rerollIndex === null ? "슬롯이 돌고 있어요." : "같은 두 칸 고정 · 한 칸 다시 돌리는 중";
+      return [activity, "0.5초 뒤 결과가 나옵니다."];
+    }
+    if (phase === "choose") {
+      const choice = outcome.kind === "pair"
+        ? "다시 돌리면 같은 두 칸을 고정합니다."
+        : "받거나 세 칸을 다시 돌릴 수 있어요.";
+      if (outcome.kind === "supply") return ["보급 1개 획득 가능", choice];
+      const rank = outcome.kind === "elite" ? "강화 " : "";
+      return [rank + Nyx.types[outcome.unit].name + " 출전 가능", choice];
+    }
+    return [notice || "슬롯을 돌려 병사를 모집하세요.", "같은 그림 2개는 일반병, 3개는 강화병입니다."];
+  }
+
+  function updateBattleReadout() {
+    const elapsed = Math.floor(game.elapsed + 1e-8);
+    const digits = value => String(value).padStart(2, "0");
+    const time = digits(Math.floor(elapsed / 60)) + ":" + digits(elapsed % 60);
+    if ($("clock").textContent !== time) $("clock").textContent = time;
+    const rate = Nyx.enemyRate(game) + "명/초";
+    if ($("enemyRate").textContent !== rate) $("enemyRate").textContent = rate;
+  }
+
+  function renderEconomy() {
+    $("goldValue").textContent = game.gold.toLocaleString("ko-KR") + "원";
+    $("upgradeCost").textContent = Nyx.upgradeCost(game).toLocaleString("ko-KR") + "원";
+    const status = "강화 " + game.upgradeLevel + "단계 · 공격력·체력 ×" + Nyx.unitMultiplier(game).toFixed(1);
+    if ($("upgradeStatus").textContent !== status) $("upgradeStatus").textContent = status;
+    const affordable = Nyx.canUpgrade(game);
+    armory.dataset.affordable = String(affordable);
+    upgradeButton.disabled = !affordable;
+  }
+
+  function render() {
+    const { phase, slot } = game;
+    const result = resultInfo[phase];
+    const choosing = phase === "fight" && slot.phase === "choose";
+    const rolling = phase === "fight" && slot.phase === "rolling";
+    const [title, hint] = instructions();
+    if ($("message").textContent !== title) $("message").textContent = title;
+    if ($("hint").textContent !== hint) $("hint").textContent = hint;
+    feedback.dataset.result = choosing ? slot.outcome.kind : "";
+    $("phase").dataset.kind = result ? "result" : phase === "fight" ? "fight" : "prep";
+    $("phase").textContent = result ? result[0] : phase === "fight" ? "전투 중" : "전투 준비";
+    $("round").textContent = game.round + " / " + Nyx.roundLimit;
+    $("reinforce").hidden = Boolean(result);
+    updateBattleReadout();
+    renderEconomy();
+    for (const team of ["ally", "enemy"]) {
+      const hp = game.gates[team].hp;
+      const meter = $(team + "Track");
+      $(team + "Hp").textContent = Number(hp.toFixed(1)) + " / " + Nyx.gateHp;
+      meter.setAttribute("aria-valuenow", hp);
+      meter.firstElementChild.style.width = (hp / Nyx.gateHp * 100) + "%";
+    }
+    $("supplyValue").textContent = game.supply + " / " + Nyx.supplyCost;
+    pips.forEach((pip, index) => pip.classList.toggle("full", index < game.supply));
+    rerollButton.hidden = phase !== "fight";
+    rerollButton.disabled = !choosing;
+    main.disabled = rolling;
+    if (phase === "ready") main.textContent = "전투 시작";
+    else if (result) main.textContent = result[2];
+    else if (rolling) main.textContent = "돌리는 중…";
+    else if (choosing) main.textContent = slot.outcome.kind === "supply" ? "보급 받기" : "병사 받기";
+    else main.textContent = "슬롯 돌리기";
+    $("result").hidden = !result;
+    $("resultTitle").textContent = phase === "clear" ? game.round + "라운드 승리!" : result?.[0] || "";
+    $("resultText").textContent = result?.[1] || "";
+    for (const troop of troopCards) {
+      troop.querySelector("output").textContent = game.army.filter(unit => unit.type === troop.dataset.unit).length;
+    }
+    if (!rolling) drawReels(slot.reels, slot.outcome);
+  }
+
+  function advanceCombat(timestamp) {
+    if (game.phase !== "fight" || timestamp <= lastTime) return;
+    const dt = Math.min(2, (timestamp - lastTime) / 1000);
+    lastTime += dt * 1000;
+    const oldSlot = game.slot.phase;
+    const oldCount = game.army.length;
+    const oldAllyHp = game.gates.ally.hp;
+    const oldEnemyHp = game.gates.enemy.hp;
+    const oldGold = game.gold;
+    for (const effect of effects) effect.age += dt;
+    effects = effects.filter(effect => effect.age < (effect.kind === "reward" ? .85 : .42));
+    let remaining = dt;
+    while (remaining > 1e-9 && game.phase === "fight") {
+      const step = Math.min(remaining, 1 / 60);
+      remaining -= step;
+      for (const event of Nyx.step(game, step)) {
+        if (event.kind === "slot") play([392, 494]);
+        else if (!motion.matches && remaining < (event.kind === "reward" ? .85 : .42)) effects.push({ ...event, age: remaining });
+      }
+    }
+    if (game.gates.ally.hp < oldAllyHp) play([196]);
+    if (game.phase === "clear" || game.phase === "won") play([392, 523, 659, 784]);
+    if (game.phase === "lost") play([349, 294, 196]);
+    if (oldSlot !== game.slot.phase || game.phase !== "fight" || oldCount !== game.army.length ||
+        oldAllyHp !== game.gates.ally.hp || oldEnemyHp !== game.gates.enemy.hp) render();
+    else if (oldGold !== game.gold) renderEconomy();
+    if (restoreFocus && game.slot.phase !== "rolling") {
+      restoreFocus = false;
+      main.focus();
+    }
+    updateBattleReadout();
+  }
+
+  function beginSpin() {
+    if (!Nyx.spin(game)) return;
+    notice = "";
+    lastSpinFrame = -1;
+    render();
+    drawReels(game.slot.reels, game.slot.outcome, true);
+    play([247, 330]);
+  }
+
+  main.addEventListener("click", () => {
+    const before = game.phase;
+    const slotBefore = game.slot.phase;
+    const now = performance.now();
+    advanceCombat(now);
+    if (before !== game.phase || slotBefore !== game.slot.phase) return;
+    if (game.phase !== "fight") {
+      if (game.phase === "clear") game = Nyx.nextRound(game);
+      else if (game.phase !== "ready") game = Nyx.create();
+      Nyx.start(game);
+      lastTime = now;
+      notice = "";
+      effects = [];
+      play([247, 330]);
+    } else if (slotBefore === "ready") {
+      restoreFocus = document.activeElement === main;
+      beginSpin();
+      return;
+    } else if (slotBefore === "choose") {
+      const result = game.slot.outcome;
+      const previousCount = game.army.length;
+      Nyx.accept(game);
+      if (result.kind === "supply") {
+        const drafted = game.army.length > previousCount ? game.army.at(-1) : null;
+        notice = drafted ? "보급 3개로 " + Nyx.types[drafted.type].name + " 자동 출전!" : "보급 1개 획득";
+        play(drafted ? [330, 440, 587] : [330, 440]);
+      } else {
+        const elite = result.kind === "elite";
+        notice = (elite ? "강화 " : "") + Nyx.types[result.unit].name + " 출전!";
+        play(elite ? [440, 554, 659, 880] : [392, 523]);
+      }
+    }
+    render();
+  });
+
+  rerollButton.addEventListener("click", () => {
+    advanceCombat(performance.now());
+    if (game.phase !== "fight" || game.slot.phase !== "choose") return;
+    restoreFocus = document.activeElement === rerollButton;
+    beginSpin();
+  });
+
+  upgradeButton.addEventListener("click", () => {
+    advanceCombat(performance.now());
+    if (!Nyx.upgrade(game)) return;
+    renderEconomy();
+    play([392, 523, 659]);
+  });
+
+  const shortcuts = { Space: main, KeyR: rerollButton, KeyU: upgradeButton };
+  document.addEventListener("keydown", event => {
+    if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest?.("input, textarea, select, [contenteditable], summary")) return;
+    const focusedButton = event.target.closest?.("button");
+    if (event.code === "Space" && focusedButton && focusedButton !== main) return;
+    const button = shortcuts[event.code];
+    if (!button || button.hidden) return;
+    event.preventDefault();
+    if (!button.disabled) button.click();
+  });
+
+  function frame(timestamp) {
+    advanceCombat(timestamp);
+    if (game.slot.phase === "rolling" && !motion.matches) {
+      const progress = Nyx.spinTime - (game.slot.finishAt - game.elapsed);
+      const spinFrame = Math.floor(Math.max(0, progress) * 16);
+      if (spinFrame !== lastSpinFrame) {
+        lastSpinFrame = spinFrame;
+        const { reels, outcome, rerollIndex } = game.slot;
+        const values = reelTiles.map((_, index) => rerollIndex === null || index === rerollIndex
+          ? Nyx.symbols[(spinFrame + index) % Nyx.symbols.length]
+          : reels[index]);
+        drawReels(values, outcome, true);
+      }
+    }
+    if (lastPaintPhase !== game.phase ||
+        (game.phase === "fight" && timestamp - lastPaint >= 1000 / 36)) {
+      Art.field(field, game, motion.matches ? 0 : timestamp / 1000, effects);
+      lastPaint = timestamp;
+      lastPaintPhase = game.phase;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  Art.icon($("crest"), "crest");
+  troopCards.forEach(card => Art.icon(card.querySelector("canvas"), card.dataset.unit));
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
